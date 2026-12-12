@@ -19,10 +19,10 @@ function Estructura() {
         <span className="marca">Charged Client</span>
         <nav>
           <NavLink to="/" end>{esAdministrador ? 'Configuraciones' : 'Mis configuraciones'}</NavLink>
+          <NavLink to="/modulos">Módulos</NavLink>
           {esAdministrador && (
             <>
               <NavLink to="/admin/usuarios">Usuarios</NavLink>
-              <NavLink to="/admin/modulos">Módulos</NavLink>
               <NavLink to="/admin/registros">Registros</NavLink>
             </>
           )}
@@ -45,8 +45,9 @@ export default function Aplicacion() {
         <Route index element={<ListaConfiguraciones />} />
         <Route path="configs/ver/:id" element={<RutaProtegida soloAdministrador><DetalleConfiguracion /></RutaProtegida>} />
         <Route path="configs/:id" element={<EditorConfiguracion />} />
+        <Route path="modulos" element={<Modulos />} />
+        <Route path="admin/modulos" element={<Navigate to="/modulos" replace />} />
         <Route path="admin/usuarios" element={<RutaProtegida soloAdministrador><Usuarios /></RutaProtegida>} />
-        <Route path="admin/modulos" element={<RutaProtegida soloAdministrador><Modulos /></RutaProtegida>} />
         <Route path="admin/registros" element={<RutaProtegida soloAdministrador><Registros /></RutaProtegida>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

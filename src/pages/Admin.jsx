@@ -79,7 +79,7 @@ export function Modulos() {
       <div className="head">
         <h1>Módulos</h1>
       </div>
-      <p className="vacio">Modulos disponibles hasta ahora</p>
+      <p className="vacio">Módulos disponibles hasta ahora</p>
       {mensajeError && <p className="error" role="alert">{mensajeError}</p>}
       <div className="tabla">
         <table>
@@ -102,22 +102,22 @@ export function Registros() {
   const [mensajeError, setMensajeError] = useState('');
   useEffect(() => { API('/registros').then(setRegistros).catch((error) => setMensajeError(error.message)); }, []);
   useEffect(() => {
-    let socket, temporizador, cerrado = false;
+    let conexion, temporizador, cerrado = false;
     const conectar = () => {
-      socket = new WebSocket(WebSocketURL());
-      socket.onopen = () => setEnVivo(true);
-      socket.onmessage = (evento) => {
+      conexion = new WebSocket(WebSocketURL());
+      conexion.onopen = () => setEnVivo(true);
+      conexion.onmessage = (evento) => {
         const mensaje = JSON.parse(evento.data);
         if (mensaje.type === 'registro')
           setRegistros((anteriores) => (anteriores.some((registro) => registro.id === mensaje.data.id) ? anteriores : [{ ...mensaje.data, nuevo: true }, ...anteriores].slice(0, 200)));
       };
-      socket.onclose = (cierre) => {
+      conexion.onclose = (cierre) => {
         setEnVivo(false);
         if (!cerrado && cierre.code !== 4401) temporizador = setTimeout(conectar, 3000);
       };
     };
     conectar();
-    return () => { cerrado = true; clearTimeout(temporizador); socket?.close(); };
+    return () => { cerrado = true; clearTimeout(temporizador); conexion?.close(); };
   }, []);
   return (
     <section>
