@@ -79,7 +79,7 @@ export function Modulos() {
       <div className="head">
         <h1>Módulos</h1>
       </div>
-      <p className="vacio">Catálogo de solo lectura: los módulos se programan en el cliente y el servidor los registra al iniciar.</p>
+      <p className="vacio">Modulos disponibles hasta ahora</p>
       {mensajeError && <p className="error" role="alert">{mensajeError}</p>}
       <div className="tabla">
         <table>
