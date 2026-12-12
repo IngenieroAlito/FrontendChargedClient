@@ -1,7 +1,7 @@
 import { Navigate, NavLink, Outlet, Route, Routes, useNavigate } from 'react-router-dom';
 import { useAuth } from './Autenticador.jsx';
 import Autenticacion from './pages/Validacion.jsx';
-import { EditorConfiguracion, ListaConfiguraciones } from './pages/Configs.jsx';
+import { DetalleConfiguracion, EditorConfiguracion, ListaConfiguraciones } from './pages/Configs.jsx';
 import { Modulos, Registros, Usuarios } from './pages/Admin.jsx';
 function RutaProtegida({ soloAdministrador, children }) {
   const { user: usuario } = useAuth();
@@ -12,13 +12,14 @@ function RutaProtegida({ soloAdministrador, children }) {
 function Estructura() {
   const { user: usuario, logout: cerrarSesion } = useAuth();
   const navegar = useNavigate();
+  const esAdministrador = usuario.rol === 'Administrador';
   return (
     <>
       <header className="top">
         <span className="marca">Charged Client</span>
         <nav>
-          <NavLink to="/" end>Mis configuraciones</NavLink>
-          {usuario.rol === 'Administrador' && (
+          <NavLink to="/" end>{esAdministrador ? 'Configuraciones' : 'Mis configuraciones'}</NavLink>
+          {esAdministrador && (
             <>
               <NavLink to="/admin/usuarios">Usuarios</NavLink>
               <NavLink to="/admin/modulos">Módulos</NavLink>
@@ -42,6 +43,7 @@ export default function Aplicacion() {
       <Route path="/registro" element={<Autenticacion registro />} />
       <Route element={<RutaProtegida><Estructura /></RutaProtegida>}>
         <Route index element={<ListaConfiguraciones />} />
+        <Route path="configs/ver/:id" element={<RutaProtegida soloAdministrador><DetalleConfiguracion /></RutaProtegida>} />
         <Route path="configs/:id" element={<EditorConfiguracion />} />
         <Route path="admin/usuarios" element={<RutaProtegida soloAdministrador><Usuarios /></RutaProtegida>} />
         <Route path="admin/modulos" element={<RutaProtegida soloAdministrador><Modulos /></RutaProtegida>} />

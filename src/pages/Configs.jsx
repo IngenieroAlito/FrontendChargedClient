@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { API } from '../API.js';
+import { useAuth } from '../Autenticador.jsx';
 const FormatearFecha = (fecha) => new Date(fecha).toLocaleDateString('es-AR');
 export function ListaConfiguraciones() {
+  const { user: usuario } = useAuth();
+  const esAdministrador = usuario.rol === 'Administrador';
   const [lista, setLista] = useState(null);
   const [mensajeError, setMensajeError] = useState('');
-  const cargar = () => API('/configs').then(setLista).catch((error) => setMensajeError(error.message));
+  const cargar = () => API(esAdministrador ? '/configs/todas' : '/configs').then(setLista).catch((error) => setMensajeError(error.message));
   useEffect(() => { cargar(); }, []);
   async function eliminar(configuracion) {
     if (!confirm(`¿Eliminar la configuración "${configuracion.nombre}"?`)) return;
@@ -14,25 +17,77 @@ export function ListaConfiguraciones() {
   return (
     <section>
       <div className="head">
-        <h1>Mis configuraciones</h1>
-        <Link className="btn primary" to="/configs/nueva">Nueva configuración</Link>
+        <h1>{esAdministrador ? 'Configuraciones de los jugadores' : 'Mis configuraciones'}</h1>
+        {!esAdministrador && <Link className="btn primary" to="/configs/nueva">Nueva configuración</Link>}
       </div>
       {mensajeError && <p className="error" role="alert">{mensajeError}</p>}
       {lista && !lista.length && (
-        <p className="vacio">Todavía no tenés configuraciones. Creá una para guardar qué módulos usás y con qué teclas.</p>
+        <p className="vacio">
+          {esAdministrador
+            ? 'Todavía no hay configuraciones de jugadores.'
+            : 'Todavía no tenés configuraciones. Creá una para guardar qué módulos usás y con qué teclas.'}
+        </p>
       )}
       {lista?.length > 0 && (
         <div className="tabla">
           <table>
-            <thead><tr><th>Nombre</th><th>Módulos activos</th><th>Creada</th><th></th></tr></thead>
+            <thead>
+              <tr>
+                {esAdministrador && <th>Jugador</th>}
+                <th>Nombre</th><th>Módulos activos</th><th>Creada</th><th></th>
+              </tr>
+            </thead>
             <tbody>
               {lista.map((configuracion) => (
                 <tr key={configuracion.id}>
+                  {esAdministrador && <td>{configuracion.usuario}</td>}
                   <td>{configuracion.nombre}</td><td>{configuracion.activos}</td><td>{FormatearFecha(configuracion.creada)}</td>
                   <td className="acc">
-                    <Link className="btn small" to={`/configs/${configuracion.id}`}>Editar</Link>
-                    <button className="btn small danger" onClick={() => eliminar(configuracion)}>Eliminar</button>
+                    {esAdministrador ? (
+                      <Link className="btn small" to={`/configs/ver/${configuracion.id}`}>Ver</Link>
+                    ) : (
+                      <>
+                        <Link className="btn small" to={`/configs/${configuracion.id}`}>Editar</Link>
+                        <button className="btn small danger" onClick={() => eliminar(configuracion)}>Eliminar</button>
+                      </>
+                    )}
                   </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+export function DetalleConfiguracion() {
+  const { id } = useParams();
+  const [configuracion, setConfiguracion] = useState(null);
+  const [mensajeError, setMensajeError] = useState('');
+  useEffect(() => {
+    API(`/configs/todas/${id}`).then(setConfiguracion).catch((error) => setMensajeError(error.message));
+  }, [id]);
+  return (
+    <section>
+      <div className="head">
+        <h1>{configuracion ? configuracion.nombre : 'Configuración'}</h1>
+        <Link className="btn" to="/">Volver</Link>
+      </div>
+      {configuracion && <p>Jugador: <strong>{configuracion.usuario}</strong></p>}
+      {mensajeError && <p className="error" role="alert">{mensajeError}</p>}
+      {configuracion && !configuracion.detalles.length && <p className="vacio">Esta configuración no tiene módulos guardados.</p>}
+      {configuracion?.detalles.length > 0 && (
+        <div className="tabla">
+          <table>
+            <thead><tr><th>Módulo</th><th>Estado</th><th>Tecla</th><th>Parámetros</th></tr></thead>
+            <tbody>
+              {configuracion.detalles.map((detalle) => (
+                <tr key={detalle.modulo}>
+                  <td>{detalle.modulo}</td>
+                  <td>{detalle.estado ? 'Activado' : 'Desactivado'}</td>
+                  <td>{detalle.tecla || '—'}</td>
+                  <td>{Object.keys(detalle.parametros || {}).length ? JSON.stringify(detalle.parametros) : '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -120,7 +175,7 @@ export function EditorConfiguracion() {
             })}
           </fieldset>
         ))}
-        {!modulos.length && !mensajeError && <p className="vacio">No hay módulos cargados todavía. Un administrador tiene que crearlos.</p>}
+        {!modulos.length && !mensajeError && <p className="vacio">No hay módulos cargados todavía.</p>}
         {mensajeError && <p className="error" role="alert">{mensajeError}</p>}
         <div className="acc">
           <button className="btn primary" disabled={guardando}>Guardar configuración</button>
